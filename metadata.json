@@ -1,0 +1,6 @@
+{
+  "name": "pompom Gallery",
+  "description": "Dark One UI-inspired photo and video gallery with collapsible header, album browsing, pinch-to-zoom viewer, video playback, and Android MediaStore permissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
