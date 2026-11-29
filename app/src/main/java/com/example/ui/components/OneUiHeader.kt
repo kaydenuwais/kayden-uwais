@@ -248,24 +248,24 @@ fun OneUiExpandedHeader(
         modifier = modifier
             .fillMaxWidth()
             .drawBehind {
-                drawCircle(
+                drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             primaryGlow.copy(alpha = 0.14f),
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.2f, size.height * 0.35f),
-                        radius = size.width * 0.65f
+                        radius = size.width * 0.7f
                     )
                 )
-                drawCircle(
+                drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             accentGlow.copy(alpha = 0.08f),
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.85f, size.height * 0.25f),
-                        radius = size.width * 0.45f
+                        radius = size.width * 0.5f
                     )
                 )
             }

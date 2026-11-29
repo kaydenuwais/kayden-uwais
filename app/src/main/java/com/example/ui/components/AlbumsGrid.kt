@@ -64,9 +64,9 @@ fun AlbumsGridScreen(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val columns = when {
-            maxWidth >= 840.dp -> 4
-            maxWidth >= 560.dp -> 3
-            else -> 2
+            maxWidth >= 840.dp -> 5
+            maxWidth >= 600.dp -> 4
+            else -> 3
         }
 
         LazyVerticalGrid(
@@ -76,12 +76,12 @@ fun AlbumsGridScreen(
                 .fillMaxSize()
                 .testTag("albums_grid"),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = 12.dp,
+                end = 12.dp,
                 bottom = bottomPadding.calculateBottomPadding() + 24.dp
             ),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "albums_header", span = { GridItemSpan(maxLineSpan) }) {
                 OneUiExpandedHeader(
@@ -134,12 +134,12 @@ private fun AlbumCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val cardShape = RoundedCornerShape(22.dp)
+    val cardShape = RoundedCornerShape(16.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(cardShape)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag("album_card_${album.id}")
     ) {
@@ -154,7 +154,7 @@ private fun AlbumCard(
                 model = ImageRequest.Builder(context)
                     .data(album.coverUri)
                     .crossfade(true)
-                    .size(540)
+                    .size(360)
                     .build(),
                 imageLoader = imageLoader,
                 contentDescription = "${album.name} ${stringResource(R.string.cd_album_cover)}",
@@ -166,7 +166,7 @@ private fun AlbumCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(40.dp)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
@@ -181,20 +181,20 @@ private fun AlbumCard(
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(10.dp),
+                        .padding(6.dp),
                     shape = RoundedCornerShape(50),
                     color = Color.Black.copy(alpha = 0.62f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Videocam,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(12.dp)
                         )
                         if (!album.isVirtualVideos) {
                             Text(
@@ -208,21 +208,22 @@ private fun AlbumCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = album.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = album.itemCount.toString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
     }
 }

@@ -56,7 +56,7 @@ fun OneUiNavigationBar(
                 .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
         )
         NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 0.dp
         ) {
             NavigationBarItem(
