@@ -37,6 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +80,7 @@ fun MediaGridScreen(
     bottomPadding: PaddingValues,
     activeFilter: MediaFilter? = null,
     onFilterSelected: ((MediaFilter) -> Unit)? = null,
+    onGridColumnsChanged: (Int) -> Unit,
     onManageAccessClick: () -> Unit,
     onItemClick: (MediaItem) -> Unit,
     onItemLongClick: (MediaItem) -> Unit,
@@ -86,11 +90,25 @@ fun MediaGridScreen(
     val tileCorner = if (gridColumns >= 5) 4.dp else 8.dp
     val gridSpacing = if (gridColumns >= 5) 2.dp else 3.dp
 
+    var targetPinchScale by remember { mutableFloatStateOf(1f) }
+    val animatedPinchScale by animateFloatAsState(
+        targetValue = targetPinchScale,
+        animationSpec = spring(stiffness = 650f),
+        label = "gridPinchScale"
+    )
+
     LazyVerticalGrid(
         state = gridState,
         columns = GridCells.Fixed(gridColumns),
         modifier = modifier
             .fillMaxSize()
+            .pinchToZoomGrid(
+                currentColumns = gridColumns,
+                minColumns = 3,
+                maxColumns = 6,
+                onColumnsChanged = onGridColumnsChanged,
+                onLiveScaleChanged = { targetPinchScale = it }
+            )
             .testTag("media_grid"),
         contentPadding = PaddingValues(
             start = 4.dp,
@@ -166,10 +184,12 @@ fun MediaGridScreen(
                         imageLoader = imageLoader,
                         cornerDp = tileCorner,
                         compactOverlay = gridColumns >= 5,
+                        zoomTileScale = animatedPinchScale,
                         isSelectionMode = isSelectionMode,
                         isSelected = isSelected,
                         onClick = { onItemClick(item) },
-                        onLongClick = { onItemLongClick(item) }
+                        onLongClick = { onItemLongClick(item) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -184,26 +204,31 @@ private fun MediaGridTile(
     imageLoader: ImageLoader,
     cornerDp: androidx.compose.ui.unit.Dp,
     compactOverlay: Boolean,
+    zoomTileScale: Float,
     isSelectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val scale by animateFloatAsState(
+    val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.88f else 1f,
         animationSpec = spring(stiffness = 500f),
         label = "tileScale"
     )
+    val combinedScale = (selectionScale * zoomTileScale).coerceIn(0.75f, 1.0f)
+
     val borderColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
         label = "tileBorder"
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .aspectRatio(1f)
+            .scale(zoomTileScale)
             .clip(RoundedCornerShape(cornerDp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .combinedClickable(
@@ -226,7 +251,7 @@ private fun MediaGridTile(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .scale(scale)
+                .scale(combinedScale / zoomTileScale.coerceAtLeast(0.01f))
                 .clip(RoundedCornerShape(cornerDp))
                 .then(
                     if (isSelected) {
@@ -275,11 +300,12 @@ private fun MediaGridTile(
         }
 
         if (isSelectionMode) {
+            val badgeSize = if (compactOverlay) 18.dp else 22.dp
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(22.dp)
+                    .padding(if (compactOverlay) 4.dp else 6.dp)
+                    .size(badgeSize)
                     .clip(CircleShape)
                     .background(
                         if (isSelected) MaterialTheme.colorScheme.primary
@@ -297,7 +323,7 @@ private fun MediaGridTile(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(if (compactOverlay) 11.dp else 14.dp)
                     )
                 }
             }

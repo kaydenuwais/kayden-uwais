@@ -221,6 +221,7 @@ fun GalleryApp(
                                 accessState = uiState.accessState,
                                 selectedIds = uiState.selectedIds,
                                 bottomPadding = contentBottomPadding,
+                                onGridColumnsChanged = viewModel::setGridColumns,
                                 onManageAccessClick = {
                                     permissionLauncher.launch(MediaPermissions.requiredPermissions())
                                 },
@@ -256,6 +257,7 @@ fun GalleryApp(
                                 bottomPadding = contentBottomPadding,
                                 activeFilter = uiState.mediaFilter,
                                 onFilterSelected = viewModel::setMediaFilter,
+                                onGridColumnsChanged = viewModel::setGridColumns,
                                 onManageAccessClick = {
                                     permissionLauncher.launch(MediaPermissions.requiredPermissions())
                                 },
@@ -277,12 +279,14 @@ fun GalleryApp(
                                 title = stringResource(R.string.albums_header),
                                 subtitle = "${uiState.albums.size} albums · ${uiState.allMedia.size} items",
                                 albums = uiState.albums,
+                                albumGridColumns = uiState.albumGridColumns,
                                 gridState = albumsGridState,
                                 collapseProgress = collapseProgress,
                                 imageLoader = imageLoader,
                                 isLoading = uiState.isLoading,
                                 accessState = uiState.accessState,
                                 bottomPadding = contentBottomPadding,
+                                onAlbumColumnsChanged = viewModel::setAlbumGridColumns,
                                 onManageAccessClick = {
                                     permissionLauncher.launch(MediaPermissions.requiredPermissions())
                                 },
@@ -297,11 +301,15 @@ fun GalleryApp(
                         isSelectionMode = uiState.isSelectionMode,
                         selectedCount = uiState.selectedIds.size,
                         showBackButton = isAlbumDetail,
-                        showGridToggle = showGridControls,
-                        gridColumns = uiState.gridColumns,
+                        showGridToggle = true,
+                        gridColumns = if (showGridControls) uiState.gridColumns else uiState.albumGridColumns,
                         showSelectAction = showGridControls && currentScopeItems.isNotEmpty(),
                         onBackClick = viewModel::closeAlbum,
-                        onGridCycleClick = viewModel::cycleGridColumns,
+                        onGridCycleClick = if (showGridControls) {
+                            viewModel::cycleGridColumns
+                        } else {
+                            viewModel::cycleAlbumGridColumns
+                        },
                         onEnterSelectionClick = {
                             currentScopeItems.firstOrNull()?.let { first ->
                                 viewModel.enterSelectionWith(first.id)

@@ -49,6 +49,7 @@ data class GalleryUiState(
     val activeTab: GalleryTab = GalleryTab.PICTURES,
     val mediaFilter: MediaFilter = MediaFilter.ALL,
     val gridColumns: Int = 3,
+    val albumGridColumns: Int = 3,
     val allMedia: List<MediaItem> = emptyList(),
     val filteredMedia: List<MediaItem> = emptyList(),
     val pictureSections: List<MediaSection> = emptyList(),
@@ -207,14 +208,36 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun setGridColumns(columns: Int) {
+        val clamped = columns.coerceIn(3, 6)
+        _uiState.update { it.copy(gridColumns = clamped) }
+    }
+
     fun cycleGridColumns() {
         _uiState.update { current ->
             val next = when (current.gridColumns) {
                 3 -> 4
                 4 -> 5
+                5 -> 6
                 else -> 3
             }
             current.copy(gridColumns = next)
+        }
+    }
+
+    fun setAlbumGridColumns(columns: Int) {
+        val clamped = columns.coerceIn(3, 5)
+        _uiState.update { it.copy(albumGridColumns = clamped) }
+    }
+
+    fun cycleAlbumGridColumns() {
+        _uiState.update { current ->
+            val next = when (current.albumGridColumns) {
+                3 -> 4
+                4 -> 5
+                else -> 3
+            }
+            current.copy(albumGridColumns = next)
         }
     }
 

@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,9 +31,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -52,35 +59,53 @@ fun AlbumsGridScreen(
     title: String,
     subtitle: String,
     albums: List<MediaAlbum>,
+    albumGridColumns: Int,
     gridState: LazyGridState,
     collapseProgress: Float,
     imageLoader: ImageLoader,
     isLoading: Boolean,
     accessState: MediaAccessState,
     bottomPadding: PaddingValues,
+    onAlbumColumnsChanged: (Int) -> Unit,
     onManageAccessClick: () -> Unit,
     onAlbumClick: (MediaAlbum) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var targetPinchScale by remember { mutableFloatStateOf(1f) }
+    val animatedPinchScale by animateFloatAsState(
+        targetValue = targetPinchScale,
+        animationSpec = spring(stiffness = 650f),
+        label = "albumPinchScale"
+    )
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val columns = when {
+        val minAdaptiveColumns = when {
             maxWidth >= 840.dp -> 5
             maxWidth >= 600.dp -> 4
             else -> 3
         }
+        val maxAdaptiveColumns = (minAdaptiveColumns + 2).coerceAtMost(6)
+        val effectiveColumns = albumGridColumns.coerceIn(minAdaptiveColumns, maxAdaptiveColumns)
 
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Fixed(effectiveColumns),
             modifier = Modifier
                 .fillMaxSize()
+                .pinchToZoomGrid(
+                    currentColumns = effectiveColumns,
+                    minColumns = minAdaptiveColumns,
+                    maxColumns = maxAdaptiveColumns,
+                    onColumnsChanged = onAlbumColumnsChanged,
+                    onLiveScaleChanged = { targetPinchScale = it }
+                )
                 .testTag("albums_grid"),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
                 bottom = bottomPadding.calculateBottomPadding() + 24.dp
             ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (effectiveColumns >= 5) 8.dp else 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "albums_header", span = { GridItemSpan(maxLineSpan) }) {
@@ -119,7 +144,10 @@ fun AlbumsGridScreen(
                     AlbumCard(
                         album = album,
                         imageLoader = imageLoader,
-                        onClick = { onAlbumClick(album) }
+                        zoomScale = animatedPinchScale,
+                        compactMode = effectiveColumns >= 5,
+                        onClick = { onAlbumClick(album) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -131,15 +159,19 @@ fun AlbumsGridScreen(
 private fun AlbumCard(
     album: MediaAlbum,
     imageLoader: ImageLoader,
-    onClick: () -> Unit
+    zoomScale: Float,
+    compactMode: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = RoundedCornerShape(if (compactMode) 12.dp else 16.dp)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .scale(zoomScale)
+            .clip(cardShape)
             .clickable(onClick = onClick)
             .testTag("album_card_${album.id}")
     ) {
@@ -196,7 +228,7 @@ private fun AlbumCard(
                             tint = Color.White,
                             modifier = Modifier.size(12.dp)
                         )
-                        if (!album.isVirtualVideos) {
+                        if (!album.isVirtualVideos && !compactMode) {
                             Text(
                                 text = album.videoCount.toString(),
                                 style = MaterialTheme.typography.labelSmall,
@@ -212,7 +244,7 @@ private fun AlbumCard(
 
         Text(
             text = album.name,
-            style = MaterialTheme.typography.titleSmall,
+            style = if (compactMode) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
